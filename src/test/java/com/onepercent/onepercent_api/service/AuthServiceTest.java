@@ -2,6 +2,7 @@ package com.onepercent.onepercent_api.service;
 
 import com.onepercent.onepercent_api.dto.request.LoginRequest;
 import com.onepercent.onepercent_api.dto.request.RegisterRequest;
+import com.onepercent.onepercent_api.dto.response.LoginResponse;
 import com.onepercent.onepercent_api.dto.response.UserResponse;
 import com.onepercent.onepercent_api.entity.User;
 import com.onepercent.onepercent_api.exception.EmailAlreadyExistsException;
@@ -101,6 +102,32 @@ class AuthServiceTest {
         when(userRepository.findByEmail("juri@example.com")).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> authService.login(loginRequest)).isInstanceOf(InvalidCredentialsException.class);
+
+    }
+
+    @Test
+    void login_whenPasswordIsWrong_throwsInvalidCredentialsException() {
+
+        when(userRepository.findByEmail("juri@example.com")).thenReturn(Optional.of(existingUser));
+
+        when(passwordEncoder.matches(any(), any())).thenReturn(false);
+
+        assertThatThrownBy(() -> authService.login(loginRequest)).isInstanceOf(InvalidCredentialsException.class);
+
+    }
+
+    @Test
+    void login_whenValidCredentials_returnsLoginResponseWithToken() {
+
+        when(userRepository.findByEmail("juri@example.com")).thenReturn(Optional.of(existingUser));
+
+        when(passwordEncoder.matches(any(), any())).thenReturn(true);
+
+        when(jwtService.generateToken("juri@example.com")).thenReturn("jwt.token.here");
+
+        LoginResponse response = authService.login(loginRequest);
+
+        assertThat(response.getToken()).isEqualTo("jwt.token.here");
 
     }
 }

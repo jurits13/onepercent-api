@@ -146,19 +146,5 @@ public class GrowthLogService {
             );
         }
 
-        // step 1.5: lookup categories. but we dont have repository for categories... what do we do then?
-
-        // step 2: if it exists then it should be updated, streak and multiplier remain untouched. if it does exist then proceed
-
-        // step 3: if it does not exist then proceed.
-
-        // step 4: check if there was a log yesterday. if there was, add 1 to current streak. update the longest streak if current > longest.
-
-        // step 5: if there wasn't a log yesterday, then current streak gets reset back to 1. But if a user hast logged for couple of days then the app would still display users latest streak and it wouldnt say that he lost it or taht streak is now at zero... hm...
-
-        // step 6: update multiplier by multiplying it by 1.01 if today was improvedToday == true.
-
-        // step 7: build a response
-
     }
 }

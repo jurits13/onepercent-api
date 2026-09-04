@@ -66,7 +66,7 @@ class GrowthLogServiceTest {
 
 
         // common mocks that most tests need
-        when(categoryRepository.findByIdIn(any())).thenReturn(List.of());
+        when(categoryRepository.findByIdInAndUser(any(), any())).thenReturn(List.of());
         when(growthLogRepository.existsByUserAndDate(user, today)).thenReturn(false);
 
         GrowthLog savedLog = new GrowthLog();

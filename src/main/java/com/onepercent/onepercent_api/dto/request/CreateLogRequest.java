@@ -21,4 +21,8 @@ public class CreateLogRequest {
     private boolean improvedToday;
 
     private List<UUID> categoryIds;
+
+    public List<UUID> getCategoryIds() {
+        return categoryIds == null ? List.of() : categoryIds;
+    }
 }

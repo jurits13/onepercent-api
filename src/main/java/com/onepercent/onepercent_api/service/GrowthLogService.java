@@ -2,6 +2,7 @@ package com.onepercent.onepercent_api.service;
 
 import com.onepercent.onepercent_api.dto.request.CreateLogRequest;
 import com.onepercent.onepercent_api.dto.response.LogResponse;
+import com.onepercent.onepercent_api.dto.response.RecentLogResponse;
 import com.onepercent.onepercent_api.entity.Category;
 import com.onepercent.onepercent_api.entity.GrowthLog;
 import com.onepercent.onepercent_api.entity.Streak;
@@ -14,7 +15,10 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Service
 public class GrowthLogService {
@@ -32,7 +36,13 @@ public class GrowthLogService {
     @Transactional
     public LogResponse createLog(User user, CreateLogRequest request) {
 
-        List<Category> categories = categoryRepository.findByIdIn(request.getCategoryIds());
+        Set<UUID> requestedIds = new HashSet<>(request.getCategoryIds());
+
+        List<Category> categories = categoryRepository.findByIdInAndUser(requestedIds, user);
+
+        if (requestedIds.size() != categories.size()) {
+            throw new ResourceNotFoundException("One or more categories not found");
+        }
 
         LocalDate today = LocalDate.now();
 
@@ -146,5 +156,16 @@ public class GrowthLogService {
             );
         }
 
+    }
+
+    @Transactional
+    public List<RecentLogResponse> getLogs(User user) {
+        return growthLogRepository.findByUserOrderByDateDesc(user).stream().map(log -> new RecentLogResponse(
+                log.getId(),
+                log.getRawText(),
+                log.getDate(),
+                log.getImprovedToday(),
+                log.getCategories().stream().map(Category::getName).toList()
+        )).toList();
     }
 }

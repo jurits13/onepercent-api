@@ -13,4 +13,5 @@ public interface GrowthLogRepository extends JpaRepository<GrowthLog, UUID> {
     boolean existsByUserAndDate(User user, LocalDate date);
     Optional<GrowthLog> findByUserAndDate(User user, LocalDate date);
     List<GrowthLog> findByUserOrderByDateDesc(User user);
+    long countByUser(User user);
 }

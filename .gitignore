@@ -35,4 +35,4 @@ build/
 target/
 .idea/
 *.iml
-application.properties
+application.properties.DS_Store

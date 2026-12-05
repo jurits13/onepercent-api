@@ -33,8 +33,4 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
-    @GetMapping("/test-auth")
-    public ResponseEntity<String> testAuth() {
-        return ResponseEntity.ok("authenticated!");
-    }
 }

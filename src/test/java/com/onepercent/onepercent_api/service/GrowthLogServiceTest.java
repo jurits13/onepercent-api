@@ -14,6 +14,11 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.assertThatCode;
+
+import com.onepercent.onepercent_api.entity.Category;
+import com.onepercent.onepercent_api.exception.ResourceNotFoundException;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -24,8 +29,7 @@ import java.util.UUID;
 import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
 import static org.assertj.core.api.AssertionsForClassTypes.within;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class GrowthLogServiceTest {
@@ -42,7 +46,7 @@ class GrowthLogServiceTest {
     @InjectMocks
     GrowthLogService growthLogService;
 
-    // Test data — you create these in setUp()
+    // Test data, created in setUp()
     private User user;
     CreateLogRequest request;
     LocalDate today;
@@ -67,15 +71,15 @@ class GrowthLogServiceTest {
 
         // common mocks that most tests need
         when(categoryRepository.findByIdInAndUser(any(), any())).thenReturn(List.of());
-        when(growthLogRepository.existsByUserAndDate(user, today)).thenReturn(false);
+        lenient().when(growthLogRepository.existsByUserAndDate(user, today)).thenReturn(false);
 
         GrowthLog savedLog = new GrowthLog();
         savedLog.setImprovedToday(true);
         savedLog.setRawText("test");
         savedLog.setDate(LocalDate.now());
         savedLog.setCategories(List.of());
-        when(growthLogRepository.save(any())).thenReturn(savedLog);
-        when(streakRepository.save(any())).thenReturn(new Streak());
+        lenient().when(growthLogRepository.save(any())).thenReturn(savedLog);
+        lenient().when(streakRepository.save(any())).thenReturn(new Streak());
     }
 
     @Test
@@ -243,6 +247,38 @@ class GrowthLogServiceTest {
         assertThat(savedStreak.getLongestStreak()).isEqualTo(3);
         assertThat(savedStreak.getImprovedDaysCount()).isEqualTo(2);
         assertThat(savedStreak.getMultiplier()).isCloseTo(1.0201 , within(0.0001));
+
+    }
+
+    @Test
+    void createLog_whenCategoryNotFound_throwsAndSavesNothing() {
+        request.setCategoryIds(List.of(UUID.randomUUID()));
+        // setUp already makes findByIdInAndUser return an empty list
+
+        assertThatThrownBy(() -> growthLogService.createLog(user, request))
+                .isInstanceOf(ResourceNotFoundException.class);
+
+        verify(growthLogRepository, never()).save(any());
+        verify(streakRepository, never()).save(any());
+    }
+
+    @Test
+    void createLog_whenDuplicateCategoryIds_doesNotThrow() {
+        UUID uuid = UUID.randomUUID();
+
+        request.setCategoryIds(List.of(uuid, uuid));
+
+        Category category = new Category();
+        category.setId(uuid);
+        category.setUser(user);
+        category.setName("Meditation");
+
+        when(categoryRepository.findByIdInAndUser(any(), any())).thenReturn(List.of(category));
+
+        when(streakRepository.findByUser(user)).thenReturn(Optional.empty());
+
+        assertThatCode(() -> growthLogService.createLog(user, request))
+                .doesNotThrowAnyException();
 
     }
 

@@ -48,10 +48,10 @@ public class GrowthLogService {
 
         Streak streak = streakRepository.findByUser(user).orElse(null);
 
-        // Update the log if it already exists for todays date
+        // Update the log if it already exists for today's date
         if (growthLogRepository.existsByUserAndDate(user, today)) {
 
-            // defensive programming
+            // Every existing log creates a streak record, so a missing one means corrupted data
             if (streak == null) {
                 throw new RuntimeException("Data inconsistency: log exists but no streak record found");
             }

@@ -36,3 +36,6 @@ target/
 .idea/
 *.iml
 application.properties.DS_Store
+application.properties
+.DS_Store
+

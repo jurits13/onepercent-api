@@ -29,6 +29,7 @@ public class GrowthLog {
 
     private LocalDate date;
 
+    @Column(length = 400)
     private String rawText;
 
     private Boolean improvedToday;

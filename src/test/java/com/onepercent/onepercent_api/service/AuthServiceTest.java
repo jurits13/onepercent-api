@@ -40,7 +40,7 @@ class AuthServiceTest {
     @InjectMocks
     private AuthService authService;
 
-    // Test data — you create these in setUp()
+    // Test data, created in setUp()
     private RegisterRequest registerRequest;
     private LoginRequest loginRequest;
     private User existingUser;

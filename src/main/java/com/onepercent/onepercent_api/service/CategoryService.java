@@ -24,27 +24,16 @@ public class CategoryService {
     @Transactional
     public CategoryResponse createCategory(User user, CreateCategoryRequest request) {
 
-        // 1. Check if category with this name already exists for this user.
         if (categoryRepository.existsByUserAndName(user, request.getName())) {
-
-            // 2. If yes → throw exception
             throw new CategoryAlreadyExistsException("This category already exists.");
-
-        } else {
-
-            // 3. If no → create Category entity, set user and name, save it
-            Category category = new Category();
-            category.setUser(user);
-            category.setName(request.getName());
-
-            Category saved = categoryRepository.save(category);
-
-            // 4. Return CategoryResponse
-            return new CategoryResponse(
-                    saved.getId(),
-                    saved.getName()
-            );
         }
+
+        Category category = new Category();
+        category.setUser(user);
+        category.setName(request.getName());
+
+        Category saved = categoryRepository.save(category);
+        return new CategoryResponse(saved.getId(), saved.getName());
     }
 
 

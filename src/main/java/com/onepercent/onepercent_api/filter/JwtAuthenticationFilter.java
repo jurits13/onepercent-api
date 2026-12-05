@@ -30,50 +30,37 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain) throws ServletException, IOException {
 
-        System.out.println("JWT Filter running for: " + request.getRequestURI());
-
-        // step 1: read the authorization header
         String authHeader = request.getHeader("Authorization");
 
-        // step 2: check that the auth header is not null and starts with "Bearer "
+        // No token: continue unauthenticated; Spring Security rejects it later if the endpoint is protected
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // step 3: extract the token from auth header
-        String token = authHeader.substring(7);
+        String token = authHeader.substring(7); // strip "Bearer "
 
-        // step 4: validate token
-        System.out.println("Token: " + token);
-        System.out.println("Is valid: " + jwtService.isTokenValid(token));
         if (!jwtService.isTokenValid(token)) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // step 5: extract the email
         String email = jwtService.extractEmail(token);
-        System.out.println("Email extracted: " + email);
-
-        // step 6: get the user
         User user = userRepository.findByEmail(email).orElse(null);
-        System.out.println("User found: " + (user != null));
 
+        // Valid token for a deleted user: treat as unauthenticated
         if (user == null) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // step 7: Create a UsernamePasswordAuthenticationToken with that user
-        UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+        UsernamePasswordAuthenticationToken authentication =
+                new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
 
-        // step 8: check and store UsernamePasswordAuthenticationToken in a SecurityContextHolder
         SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(usernamePasswordAuthenticationToken);
+        context.setAuthentication(authentication);
         SecurityContextHolder.setContext(context);
 
-        // step 9: Call filterChain.doFilter() to pass the request along
         filterChain.doFilter(request, response);
     }
 }

@@ -1,5 +1,6 @@
 package com.onepercent.onepercent_api.repository;
 
+import com.onepercent.onepercent_api.entity.Category;
 import com.onepercent.onepercent_api.entity.GrowthLog;
 import com.onepercent.onepercent_api.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,4 +15,6 @@ public interface GrowthLogRepository extends JpaRepository<GrowthLog, UUID> {
     Optional<GrowthLog> findByUserAndDate(User user, LocalDate date);
     List<GrowthLog> findByUserOrderByDateDesc(User user);
     long countByUser(User user);
+    Optional<GrowthLog> findByIdAndUser(UUID id, User user);
+    List<GrowthLog> findByUserAndCategoriesContaining(User user, Category category);
 }

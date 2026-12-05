@@ -15,10 +15,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 public class GrowthLogService {
@@ -167,5 +164,107 @@ public class GrowthLogService {
                 log.getImprovedToday(),
                 log.getCategories().stream().map(Category::getName).toList()
         )).toList();
+    }
+
+    /**
+     * Edits any of the user's logs, including past ones. Because changing a past day's
+     * "improved" flag affects the multiplier, the streak is recalculated from the full history.
+     */
+    @Transactional
+    public LogResponse updateLog(User user, UUID logId, CreateLogRequest request) {
+        GrowthLog log = growthLogRepository.findByIdAndUser(logId, user)
+                .orElseThrow(() -> new ResourceNotFoundException("Growth log not found"));
+
+        Set<UUID> requestedIds = new HashSet<>(request.getCategoryIds());
+        List<Category> categories = categoryRepository.findByIdInAndUser(requestedIds, user);
+        if (requestedIds.size() != categories.size()) {
+            throw new ResourceNotFoundException("One or more categories not found");
+        }
+
+        log.setRawText(request.getRawText());
+        log.setImprovedToday(request.isImprovedToday());
+        log.setCategories(new ArrayList<>(categories));
+        GrowthLog saved = growthLogRepository.save(log);
+
+        Streak streak = recalculateStreak(user);
+
+        return new LogResponse(
+                saved.getId(),
+                saved.getRawText(),
+                saved.getDate(),
+                saved.getImprovedToday(),
+                saved.getCategories().stream().map(Category::getName).toList(),
+                streak.getCurrentStreak(),
+                streak.getLongestStreak(),
+                streak.getMultiplier()
+        );
+    }
+
+    @Transactional
+    public void deleteLog(User user, UUID logId) {
+        GrowthLog log = growthLogRepository.findByIdAndUser(logId, user)
+                .orElseThrow(() -> new ResourceNotFoundException("Growth log not found"));
+
+        growthLogRepository.delete(log);
+        recalculateStreak(user);
+    }
+
+    /**
+     * Rebuilds the streak record from all of the user's remaining logs.
+     * createLog updates the streak incrementally, which is cheap but only works for today's log;
+     * edits and deletions of past days can change any part of the history, so they use this instead.
+     *
+     * @return the updated streak, or null if the user has no logs left
+     */
+    Streak recalculateStreak(User user) {
+        List<GrowthLog> logs = growthLogRepository.findByUserOrderByDateDesc(user);
+        Streak streak = streakRepository.findByUser(user).orElse(null);
+
+        if (logs.isEmpty()) {
+            if (streak != null) {
+                streakRepository.delete(streak);
+            }
+            return null;
+        }
+
+        if (streak == null) {
+            streak = new Streak();
+            streak.setUser(user);
+        }
+
+        // Logs are newest first. Walk backwards in time and measure runs of consecutive days.
+        int currentStreak = 0;
+        int longestStreak = 0;
+        int run = 0;
+        boolean inFirstRun = true;
+        LocalDate previous = null;
+        int improvedDays = 0;
+
+        for (GrowthLog log : logs) {
+            LocalDate date = log.getDate();
+            if (previous == null || date.equals(previous.minusDays(1))) {
+                run++;
+            } else {
+                inFirstRun = false;
+                run = 1;
+            }
+            if (inFirstRun) {
+                currentStreak = run;
+            }
+            longestStreak = Math.max(longestStreak, run);
+            previous = date;
+
+            if (Boolean.TRUE.equals(log.getImprovedToday())) {
+                improvedDays++;
+            }
+        }
+
+        streak.setCurrentStreak(currentStreak);
+        streak.setLongestStreak(longestStreak);
+        streak.setLastLogDate(logs.get(0).getDate());
+        streak.setImprovedDaysCount(improvedDays);
+        streak.setMultiplier(Math.pow(1.01, improvedDays));
+
+        return streakRepository.save(streak);
     }
 }
